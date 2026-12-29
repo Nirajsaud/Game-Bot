@@ -19,12 +19,15 @@
   // Like the chip after waking from deep sleep, everything starts fresh each time it's switched on.
   let eyes, brain;
   let on = false;
+  const rope = new window.SkipRope();
 
   const glass = document.getElementById('glass');
   const ctx = document.getElementById('eyes').getContext('2d');
   const status = document.getElementById('status');
   const moodBar = document.getElementById('moods');
   const power = document.getElementById('power');
+  const play = document.getElementById('play');
+  const hint = document.getElementById('hint');
   let colour = COLOURS.blue;
 
   function switchOn(now) {
@@ -63,6 +66,7 @@
     b.textContent = name[0].toUpperCase() + name.slice(1);
     b.setAttribute('aria-pressed', 'false');
     b.addEventListener('click', () => {
+      rope.stop();
       if (on) brain.react(m, performance.now(), m === MOOD.ASLEEP ? 6000 : 3500);
     });
     moodBar.appendChild(b);
@@ -81,15 +85,31 @@
   // The button wakes it when it's off; when it's on, Game Bot just notices the press.
   power.addEventListener('click', () => {
     const now = performance.now();
+    rope.stop();
     if (on) brain.press(now);
     else switchOn(now);
   });
 
-  // Petting: hold the pointer or Space on the screen.
+  play.addEventListener('click', () => {
+    const now = performance.now();
+    if (rope.active) {
+      rope.stop();
+      brain.react(MOOD.HAPPY, now, 2500);
+      return;
+    }
+    if (!on) switchOn(now);
+    brain.touch(false, now);
+    rope.start(now);
+    glass.focus({ preventScroll: true }); // so Space jumps
+    glass.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+
+  // Petting, or playing: the pointer or Space on the screen.
   function setTouch(down) {
     if (down && !on) return switchOn(performance.now()); // a pet wakes it, as on the device
     glass.classList.toggle('pressed', down && on);
-    if (on) brain.touch(down, performance.now());
+    if (rope.active) rope.touch(down, performance.now());
+    else if (on) brain.touch(down, performance.now());
   }
   glass.addEventListener('pointerdown', (ev) => {
     glass.setPointerCapture(ev.pointerId);
@@ -110,16 +130,28 @@
 
   let shown = null;
   function showStatus() {
-    const label = !on ? 'off' : brain.mood === MOOD.LOVE ? 'in love' : MOOD_NAMES[brain.mood];
+    const label = rope.active ? (rope.over ? 'over' : 'playing') : !on ? 'off' : brain.mood === MOOD.LOVE ? 'in love' : MOOD_NAMES[brain.mood];
     if (label === shown) return;
     shown = label;
-    status.innerHTML = on ? 'Game Bot is <b>' + label + '</b>' : 'Game Bot is <b>off</b>. Pet it to wake it.';
+    const playing = rope.active;
+    play.textContent = playing ? 'Stop playing' : 'Play Skip rope';
+    play.setAttribute('aria-pressed', String(playing));
+    hint.textContent = playing
+      ? (rope.over ? 'Tap to switch, hold to pick.' : 'Tap the screen (or Space) to jump as the rope comes down.')
+      : 'Press and hold the screen (or Space) to pet. Keep going for hearts.';
+    glass.setAttribute('aria-label', playing ? 'Skip rope: press to jump' : 'Pet Game Bot: press and hold');
+    if (playing) status.innerHTML = rope.over ? 'Score <b>' + rope.score + '</b>, best <b>' + rope.best + '</b>' : 'Playing <b>Skip rope</b>';
+    else status.innerHTML = on ? 'Game Bot is <b>' + label + '</b>' : 'Game Bot is <b>off</b>. Pet it to wake it.';
     power.dataset.on = String(on);
-    moodButtons.forEach((b, m) => b.setAttribute('aria-pressed', String(on && m === brain.mood)));
+    moodButtons.forEach((b, m) => b.setAttribute('aria-pressed', String(on && !playing && m === brain.mood)));
   }
 
   function frame(now) {
-    if (on) {
+    if (rope.active) {
+      rope.update(now);
+      if (rope.active) rope.draw(gfx, now);
+      else brain.react(rope.newBest ? MOOD.LOVE : MOOD.HAPPY, now, 2500); // back to the eyes
+    } else if (on) {
       brain.tick(now);
       eyes.update(now);
       eyes.draw(gfx, now);

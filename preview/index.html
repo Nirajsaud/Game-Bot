@@ -126,7 +126,7 @@
   <main>
     <header>
       <h1>Game Bot</h1>
-      <p>The eyes of a pocket robot pet, drawn pixel for pixel as on its 128×64 OLED screen. Pet it, or leave it alone and watch it fall asleep.</p>
+      <p>The eyes of a pocket robot pet, drawn pixel for pixel as on its 128×64 OLED screen. Pet it, play a round of Skip rope, or leave it alone and watch it fall asleep.</p>
     </header>
 
     <div class="module">
@@ -136,9 +136,16 @@
       </div>
     </div>
     <div class="hint">
-      <span>Press and hold the screen (or Space) to pet. Keep going for hearts.</span>
+      <span id="hint">Press and hold the screen (or Space) to pet. Keep going for hearts.</span>
       <span id="status" aria-live="polite">Game Bot is <b>neutral</b></span>
     </div>
+
+    <section>
+      <h2>Game</h2>
+      <div class="chips">
+        <button type="button" id="play" aria-pressed="false">Play Skip rope</button>
+      </div>
+    </section>
 
     <section>
       <h2>Moods</h2>
@@ -164,12 +171,14 @@
     <footer>
       Left alone, it gets sleepy after 20 s, falls asleep after 30 s and switches itself off after 40 s
       (1, 1.5 and 2 minutes on the device). Pet it to wake it. The device also has
-      notes, seven small games and a memory, which this preview leaves out.
+      notes, six more games and a memory, which this preview leaves out.
     </footer>
   </main>
 
+  <script src="font.js"></script>
   <script src="gfx.js"></script>
   <script src="eyes.js"></script>
+  <script src="rope.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -104,6 +104,60 @@
       this.fillCircleHelper(x + r, y + r, r, 2, h - 2 * r - 1, c);
     }
 
+    drawRect(x, y, w, h, c) {
+      this.drawFastHLine(x, y, w, c);
+      this.drawFastHLine(x, y + h - 1, w, c);
+      this.drawFastVLine(x, y, h, c);
+      this.drawFastVLine(x + w - 1, y, h, c);
+    }
+
+    drawCircleHelper(x0, y0, r, corner, c) {
+      let f = 1 - r;
+      let ddFx = 1;
+      let ddFy = -2 * r;
+      let x = 0;
+      let y = r;
+      while (x < y) {
+        if (f >= 0) {
+          y--;
+          ddFy += 2;
+          f += ddFy;
+        }
+        x++;
+        ddFx += 2;
+        f += ddFx;
+        if (corner & 4) { this.drawPixel(x0 + x, y0 + y, c); this.drawPixel(x0 + y, y0 + x, c); }
+        if (corner & 2) { this.drawPixel(x0 + x, y0 - y, c); this.drawPixel(x0 + y, y0 - x, c); }
+        if (corner & 8) { this.drawPixel(x0 - y, y0 + x, c); this.drawPixel(x0 - x, y0 + y, c); }
+        if (corner & 1) { this.drawPixel(x0 - y, y0 - x, c); this.drawPixel(x0 - x, y0 - y, c); }
+      }
+    }
+
+    drawRoundRect(x, y, w, h, r, c) {
+      this.drawFastHLine(x + r, y, w - 2 * r, c);
+      this.drawFastHLine(x + r, y + h - 1, w - 2 * r, c);
+      this.drawFastVLine(x, y + r, h - 2 * r, c);
+      this.drawFastVLine(x + w - 1, y + r, h - 2 * r, c);
+      this.drawCircleHelper(x + r, y + r, r, 1, c);
+      this.drawCircleHelper(x + w - r - 1, y + r, r, 2, c);
+      this.drawCircleHelper(x + w - r - 1, y + h - r - 1, r, 4, c);
+      this.drawCircleHelper(x + r, y + h - r - 1, r, 8, c);
+    }
+
+    // Text in the device's font, with nothing drawn behind it.
+    text(s, x, y, size, c) {
+      for (let n = 0; n < s.length; n++) {
+        const glyph = (s.charCodeAt(n) - 32) * 5;
+        for (let i = 0; i < 5; i++) {
+          for (let j = 0; j < 8; j++) {
+            if ((window.FONT_5X7[glyph + i] >> j) & 1) {
+              this.fillRect(x + (n * 6 + i) * size, y + j * size, size, size, c);
+            }
+          }
+        }
+      }
+    }
+
     fillTriangle(x0, y0, x1, y1, x2, y2, c) {
       let t;
       // Sort by y so y0 <= y1 <= y2.

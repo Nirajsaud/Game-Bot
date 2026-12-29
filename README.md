@@ -47,8 +47,9 @@ Press and hold the screen (or Space) to pet it.
 
 The preview is a JavaScript version of the eyes and moods, drawn with a port of the Adafruit GFX
 routines so shapes land on the same pixels as on the OLED. It runs faster than the device (off after
-40 seconds instead of 2 minutes) and leaves out the hatching, notes, games,
-memory, speech bubbles and some of the habits.
+40 seconds instead of 2 minutes) and leaves out the hatching, notes, memory,
+speech bubbles and some of the habits. Of the games it has *Skip rope*, with the same rules, speed and
+pixels as on the device.
 
 ## Parts
 
@@ -159,5 +160,5 @@ A few choices worth pointing out:
 
 ## Ideas for later
 
-- Bring the games and notes to the browser preview.
+- Bring the other games and the notes to the browser preview.
 - A tiny buzzer for chirps and purrs.
