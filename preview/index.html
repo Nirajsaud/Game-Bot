@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Game Bot: a pocket robot pet</title>
+  <meta name="description" content="Pet Game Bot in your browser: a pixel-exact preview of the eyes of a pocket robot pet built on an ESP32.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23000'/%3E%3Crect x='6' y='9' width='8' height='14' rx='3' fill='%233ec8ff'/%3E%3Crect x='18' y='9' width='8' height='14' rx='3' fill='%233ec8ff'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #08090b;
+      --panel: #111419;
+      --line: #20262e;
+      --text: #e7edf3;
+      --muted: #8a96a3;
+      --glow: #3ec8ff;
+      --glow-soft: rgba(62, 200, 255, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(120% 80% at 50% 0%, #10151b 0%, var(--bg) 60%);
+      color: var(--text);
+      font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      display: grid;
+      place-items: center;
+      padding: 40px 16px;
+    }
+
+    main { width: min(720px, 100%); }
+
+    header { margin-bottom: 22px; }
+    h1 { margin: 0 0 4px; font-size: 22px; font-weight: 650; letter-spacing: -0.01em; }
+    header p { margin: 0; color: var(--muted); }
+
+    /* The OLED module: a dark board around a black glass panel. */
+    .module {
+      background: linear-gradient(160deg, #1b2129, #0e1216);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: clamp(10px, 3vw, 20px);
+      box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+
+    .glass {
+      position: relative;
+      aspect-ratio: 2 / 1;
+      background: #000;
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+      outline: none;
+      transition: transform 160ms cubic-bezier(.3, 1.6, .5, 1);
+    }
+    .glass:focus-visible { box-shadow: 0 0 0 2px var(--glow); }
+    .glass.pressed { cursor: grabbing; transform: scale(0.985); }
+
+    .glass canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    #eyes { filter: drop-shadow(0 0 2px var(--glow)) drop-shadow(0 0 10px var(--glow-soft)); }
+
+    .hint {
+      margin: 12px 2px 0;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    #status b { color: var(--text); font-weight: 600; }
+
+    section { margin-top: 26px; }
+    h2 {
+      margin: 0 0 10px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chips button {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--text);
+      font: inherit;
+      font-size: 14px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: border-color 150ms, background 150ms, transform 120ms;
+    }
+    .chips button:hover { border-color: #33404d; }
+    .chips button:active { transform: scale(0.96); }
+    .chips button[aria-pressed="true"] {
+      border-color: var(--glow);
+      background: color-mix(in srgb, var(--glow) 14%, var(--panel));
+    }
+
+    .chips .power { display: inline-flex; align-items: center; gap: 8px; }
+    .power .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: background 200ms, box-shadow 200ms;
+    }
+    .power[data-on="true"] .dot { background: var(--glow); box-shadow: 0 0 8px var(--glow); }
+
+    footer { margin-top: 28px; color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Game Bot</h1>
+      <p>The eyes of a pocket robot pet, drawn pixel for pixel as on its 128×64 OLED screen. Pet it, or leave it alone and watch it fall asleep.</p>
+    </header>
+
+    <div class="module">
+      <div class="glass" id="glass" tabindex="0" role="button" aria-label="Pet Game Bot: press and hold">
+        <canvas id="grid" width="768" height="384" aria-hidden="true"></canvas>
+        <canvas id="eyes" width="768" height="384" aria-hidden="true"></canvas>
+      </div>
+    </div>
+    <div class="hint">
+      <span>Press and hold the screen (or Space) to pet. Keep going for hearts.</span>
+      <span id="status" aria-live="polite">Game Bot is <b>neutral</b></span>
+    </div>
+
+    <section>
+      <h2>Moods</h2>
+      <div class="chips" id="moods"></div>
+    </section>
+
+    <section>
+      <h2>Button</h2>
+      <div class="chips">
+        <button type="button" id="power" class="power"><span class="dot" aria-hidden="true"></span>Press the button</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>OLED colour</h2>
+      <div class="chips" id="colours">
+        <button type="button" data-colour="blue" aria-pressed="true">Blue</button>
+        <button type="button" data-colour="white" aria-pressed="false">White</button>
+        <button type="button" data-colour="twotone" aria-pressed="false">Yellow + blue</button>
+      </div>
+    </section>
+
+    <footer>
+      Left alone, it gets sleepy after 20 s, falls asleep after 30 s and switches itself off after 40 s
+      (1, 1.5 and 2 minutes on the device). Pet it to wake it. The device also has
+      notes, seven small games and a memory, which this preview leaves out.
+    </footer>
+  </main>
+
+  <script src="gfx.js"></script>
+  <script src="eyes.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
